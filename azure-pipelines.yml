@@ -1,0 +1,43 @@
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+variables:
+  # Configuracion del Backend
+  backendServiceArm: 'sc-azure-arc-infra'
+  backendResourceGroupName: 'rg-terraform-state'
+  backendStorageAccountName: 'sttfstaterogal01'
+  backendContainerName: 'tfstate'
+  tfStateFile: 'mini_empresa_devops.tfstate'
+  # Configuracion target
+  environmentServiceName: 'sc-azure-arc-infra'
+stages:
+  - stage: Plan
+    jobs:
+      - job: TerraformPlan
+        displayName: 'Terraform Plan'
+        steps:
+          - task: TerraformInstaller@1
+            displayName: 'Install Terraform'
+            inputs:
+              terraformVersion: 'latest'
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Init'
+            inputs:
+              provider: 'azurerm'
+              command: 'init'
+              backendServiceArm: '$(backendServiceArm)'
+              backendAzureRmResourceGroupName: '$(backendResourceGroupName)'
+              backendAzureRmStorageAccountName: '$(backendStorageAccountName)'
+              backendAzureRmContainerName: '$(backendContainerName)'
+              backendAzureRmKey: '$(tfStateFile)'
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Plan'
+            inputs:
+              provider: 'azurerm'
+              command: 'plan'
+              commandOptions: '-out=main.tfplan -var="subscription_id=$(targetSubscriptionId)"'
+              environmentServiceNameAzureRM: '$(environmentServiceName)'
+          - publish: $(System.DefaultWorkingDirectory)/main.tfplan
+            artifact: tfplan
