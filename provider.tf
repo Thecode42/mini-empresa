@@ -6,10 +6,6 @@ terraform {
     }
   }
   backend "azurerm" {
-    key                  = "mini_empresa.tfstate"
-    container_name       = "tfstate"
-    storage_account_name = "sttfstaterogal01"
-    resource_group_name  = "rg-terraform-state"
   }
 }
 provider "azurerm" {
